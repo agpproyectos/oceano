@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AquaQuest 300: ¡Aventura en los Océanos del Mundo!</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+      --font-display: 'Fredoka', 'Inter', system-ui, sans-serif;
+      --font-body: 'Inter', system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-body);
+      background: #041e3a;
+      color: #f0f9ff;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: var(--font-display);
+    }
+
+    .glass-panel {
+      background: rgba(8, 47, 73, 0.78);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(125, 211, 252, 0.35);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn-bouncy {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
+    }
+    .btn-bouncy:hover {
+      transform: translateY(-2px) scale(1.02);
+      filter: brightness(1.08);
+    }
+    .btn-bouncy:active {
+      transform: scale(0.95);
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 1rem;
+      touch-action: none;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(12, 74, 110, 0.4);
+      border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.6);
+      border-radius: 8px;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen bg-gradient-to-b from-sky-900 via-cyan-950 to-slate-950">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="w-full px-3 py-2.5 bg-sky-950/90 border-b border-cyan-500/30 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-2xl shadow-lg border-2 border-amber-200">
+          🤿
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-wide text-amber-300 leading-tight">
+            AquaQuest 300
+          </h1>
+          <p class="text-[11px] sm:text-xs text-cyan-200/80 leading-none">
+            Exploradores de los Océanos del Mundo
+          </p>
+        </div>
+      </div>
+
+      <!-- Player Stats -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-1.5 bg-sky-900/80 px-2.5 py-1 rounded-full border border-cyan-400/30 text-xs sm:text-sm font-semibold">
+          <span>🫧</span>
+          <span id="statPearls" class="text-amber-300">0</span>
+          <span class="hidden sm:inline text-cyan-200 text-xs">Perlas</span>
+        </div>
+        <div class="flex items-center gap-1.5 bg-sky-900/80 px-2.5 py-1 rounded-full border border-cyan-400/30 text-xs sm:text-sm font-semibold">
+          <span>⭐</span>
+          <span id="statCompleted" class="text-emerald-300">0</span>
+          <span class="text-cyan-200 text-xs">/ 300</span>
+        </div>
+        <button id="btnNavMap" class="btn-bouncy px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs sm:text-sm font-bold shadow cursor-pointer">
+          🗺️ Mapa
+        </button>
+        <button id="btnNavGuide" class="btn-bouncy px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold shadow cursor-pointer">
+          📖 Guía
+        </button>
+        <button id="btnNavShop" class="btn-bouncy px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold shadow cursor-pointer">
+          🚤 Submarino
+        </button>
+        <button id="btnSoundToggle" title="Activar o silenciar sonido" class="btn-bouncy w-9 h-9 rounded-xl bg-sky-800 hover:bg-sky-700 flex items-center justify-center text-base border border-cyan-400/30 cursor-pointer">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 w-full max-w-6xl mx-auto p-3 sm:p-4 flex flex-col">
+
+    <!-- ==================== VIEW 1: WORLD MAP & 300 LEVELS ==================== -->
+    <section id="viewMap" class="flex flex-col gap-4">
+      <!-- Hero Banner -->
+      <div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-4 bg-gradient-to-r from-sky-900/90 via-cyan-900/80 to-teal-900/90">
+        <div class="flex-1 text-center md:text-left">
+          <span class="inline-block px-3 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/40 text-xs font-bold mb-2">
+            ¡300 Niveles de Aventura Submarina!
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mb-1.5">
+            ¡Pilota tu Submarino y Descubre los 5 Océanos!
+          </h2>
+          <p class="text-sm text-cyan-100/90 max-w-2xl">
+            Rescata animales marinos, limpia el océano, toma fotografías increíbles y responde los acertijos de los Guardianes Marinos. ¡Sin límite de tiempo ni vidas perdidas!
+          </p>
+        </div>
+        <div class="flex flex-col sm:flex-row items-center gap-2.5 shrink-0">
+          <button id="btnContinuePlay" class="btn-bouncy px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-bold text-base shadow-lg cursor-pointer flex items-center gap-2">
+            <span>▶️</span>
+            <span id="btnContinueText">Jugar Nivel 1</span>
+          </button>
+          <label class="flex items-center gap-2 bg-sky-950/70 px-3 py-2 rounded-xl border border-cyan-400/30 text-xs cursor-pointer">
+            <input type="checkbox" id="toggleFreeExplore" class="accent-amber-400 w-4 h-4 cursor-pointer" />
+            <span class="text-cyan-100 font-medium">Modo Explorador Libre (desbloquear todo)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 5 Ocean World Tabs -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="oceanTabsContainer"></div>
+
+      <!-- Selected Ocean Info & 60 Levels Grid -->
+      <div class="glass-panel rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-cyan-500/25 pb-3">
+          <div>
+            <h3 id="oceanHeaderTitle" class="text-xl font-bold text-amber-300">Océano Pacífico</h3>
+            <p id="oceanHeaderDesc" class="text-xs sm:text-sm text-cyan-100/85"></p>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-semibold bg-sky-950/60 px-3 py-1.5 rounded-xl border border-cyan-400/20">
+            <span>Progreso en este océano:</span>
+            <span id="oceanProgressCount" class="text-emerald-300 font-bold">0 / 60</span>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="flex flex-wrap items-center gap-3 text-[11px] sm:text-xs text-cyan-200/90">
+          <span class="flex items-center gap-1">🛟 Rescate Marino</span>
+          <span class="flex items-center gap-1">♻️ Eco-Limpieza</span>
+          <span class="flex items-center gap-1">📸 Foto Safari</span>
+          <span class="flex items-center gap-1">🫧 Caza de Perlas</span>
+          <span class="flex items-center gap-1 text-amber-300 font-semibold">🐙 Guardián del Océano (cada 5 niveles)</span>
+        </div>
+
+        <!-- 60 Level Buttons Grid -->
+        <div id="levelsGrid" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-10 gap-2 max-h-[420px] overflow-y-auto custom-scroll pr-1 py-1"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: ARCADE GAMEPLAY ==================== -->
+    <section id="viewGame" class="hidden flex-col gap-3 flex-1">
+      <!-- Top HUD -->
+      <div class="glass-panel rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <button id="btnBackToMap" class="btn-bouncy px-3 py-1.5 rounded-xl bg-sky-800 hover:bg-sky-700 text-xs sm:text-sm font-bold border border-cyan-400/30 cursor-pointer">
+            ⬅️ Mapa
+          </button>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="hudWorldBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-400/30">
+                Pacífico
+              </span>
+              <h2 id="hudLevelTitle" class="text-sm sm:text-base font-bold text-amber-300">
+                Nivel 1
+              </h2>
+            </div>
+            <p id="hudMissionText" class="text-xs text-cyan-100">
+              Objetivo: ...
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="bg-sky-950/80 px-3 py-1.5 rounded-xl border border-emerald-400/40 flex items-center gap-2">
+            <span id="hudObjectiveIcon" class="text-lg">🛟</span>
+            <span id="hudObjectiveProgress" class="text-sm sm:text-base font-bold text-emerald-300">0 / 3</span>
+          </div>
+          <button id="btnRestartLevel" class="btn-bouncy px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 text-xs font-bold cursor-pointer">
+            🔄 Reiniciar
+          </button>
+        </div>
+      </div>
+
+      <!-- Canvas Wrapper -->
+      <div class="relative w-full h-[430px] sm:h-[500px] rounded-2xl overflow-hidden border-2 border-cyan-400/40 shadow-2xl bg-sky-950">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Floating Action Hint Toast -->
+        <div id="canvasToast" class="pointer-events-none hidden absolute top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg">
+          ¡Genial!
+        </div>
+
+        <!-- On-Screen Touch / Mouse Controls (Bottom Corners) -->
+        <div class="absolute bottom-3 left-3 flex flex-col items-center gap-1 opacity-85">
+          <button id="ctrlUp" class="w-11 h-11 rounded-xl bg-sky-900/80 border border-cyan-300/40 text-white font-bold text-lg active:bg-cyan-500 cursor-pointer">▲</button>
+          <div class="flex gap-1">
+            <button id="ctrlLeft" class="w-11 h-11 rounded-xl bg-sky-900/80 border border-cyan-300/40 text-white font-bold text-lg active:bg-cyan-500 cursor-pointer">◀</button>
+            <button id="ctrlDown" class="w-11 h-11 rounded-xl bg-sky-900/80 border border-cyan-300/40 text-white font-bold text-lg active:bg-cyan-500 cursor-pointer">▼</button>
+            <button id="ctrlRight" class="w-11 h-11 rounded-xl bg-sky-900/80 border border-cyan-300/40 text-white font-bold text-lg active:bg-cyan-500 cursor-pointer">▶</button>
+          </div>
+        </div>
+
+        <div class="absolute bottom-3 right-3 flex items-center gap-2 opacity-90">
+          <button id="ctrlAction" class="btn-bouncy px-4 py-3 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 font-bold text-sm shadow-xl border-2 border-amber-200 cursor-pointer">
+            ⚡ Turbo / Foto
+          </button>
+        </div>
+
+        <!-- GUARDIAN CHALLENGE MODAL (Every 5th Level) -->
+        <div id="guardianModal" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-20">
+          <div class="glass-panel rounded-3xl p-5 max-w-md w-full text-center flex flex-col gap-3 border-2 border-amber-400/60">
+            <div class="text-5xl animate-float" id="guardianEmoji">🐙</div>
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-300">¡Desafío del Guardián Marino!</span>
+            <h3 id="guardianQuestion" class="text-base sm:text-lg font-bold text-white leading-snug">
+              Pregunta...
+            </h3>
+            <div id="guardianOptions" class="flex flex-col gap-2 mt-1"></div>
+            <p id="guardianFeedback" class="text-xs font-semibold min-h-[18px] text-cyan-200"></p>
+          </div>
+        </div>
+
+        <!-- LEVEL COMPLETE MODAL -->
+        <div id="victoryModal" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-20">
+          <div class="glass-panel rounded-3xl p-5 max-w-md w-full text-center flex flex-col gap-3 border-2 border-emerald-400/60">
+            <div class="text-5xl animate-float">🏆</div>
+            <h3 id="victoryTitle" class="text-2xl font-bold text-emerald-300">¡Nivel Completado!</h3>
+            <div class="bg-sky-950/80 rounded-2xl p-3 border border-cyan-400/30 text-left">
+              <div class="flex items-center gap-2 mb-1">
+                <span id="victoryCreatureEmoji" class="text-2xl">🐋</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Dato Curioso del Explorador</span>
+              </div>
+              <p id="victoryFact" class="text-xs sm:text-sm text-cyan-100 leading-relaxed"></p>
+            </div>
+            <div class="flex items-center justify-center gap-2 text-sm font-bold text-amber-300">
+              <span>🫧 +<span id="victoryPearls">10</span> Perlas ganadas</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2 mt-1">
+              <button id="btnVictoryMap" class="btn-bouncy px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-white font-bold text-sm cursor-pointer">
+                🗺️ Mapa
+              </button>
+              <button id="btnVictoryNext" class="btn-bouncy px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-bold text-sm shadow-lg cursor-pointer">
+                Siguiente Nivel ➡️
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls Bar -->
+      <div class="text-center text-xs text-cyan-200/80">
+        Usa las <strong>flechas del teclado</strong> o <strong>W A S D</strong> para navegar, y <strong>Espacio</strong> para activar el Turbo / Cámara Submarina.
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: OCEAN ENCYCLOPEDIA GUIDE ==================== -->
+    <section id="viewGuide" class="hidden flex-col gap-4">
+      <div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-bold text-amber-300">📖 Enciclopedia de los 5 Océanos</h2>
+          <p class="text-xs sm:text-sm text-cyan-100/85">
+            Aprende los secretos, profundidades, climas y animales fascinantes de cada océano del planeta.
+          </p>
+        </div>
+        <button id="btnGuideBack" class="btn-bouncy px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-bold cursor-pointer self-start sm:self-auto">
+          ⬅️ Volver al Mapa
+        </button>
+      </div>
+
+      <div id="guideCardsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== VIEW 4: SUBMARINE WORKSHOP (SKINS) ==================== -->
+    <section id="viewShop" class="hidden flex-col gap-4">
+      <div class="glass-panel rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-bold text-amber-300">🚤 Taller del Submarino</h2>
+          <p class="text-xs sm:text-sm text-cyan-100/85">
+            ¡Usa las perlas 🫧 que ganas en los niveles para desbloquear nuevos submarinos geniales!
+          </p>
+        </div>
+        <button id="btnShopBack" class="btn-bouncy px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-bold cursor-pointer self-start sm:self-auto">
+          ⬅️ Volver al Mapa
+        </button>
+      </div>
+
+      <div id="skinsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==================== 1. AUDIO SYNTHESIZER (WEB AUDIO API) ====================
+    const SoundFX = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensureCtx() {
+        if (muted) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function playTone(freq, duration, type = 'sine', vol = 0.12, slideTo = null) {
+        const c = ensureCtx();
+        if (!c) return;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, c.currentTime);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, c.currentTime + duration);
+        }
+        gain.gain.setValueAtTime(vol, c.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start();
+        osc.stop(c.currentTime + duration);
+      }
+
+      return {
+        toggleMute() {
+          muted = !muted;
+          return muted;
+        },
+        isMuted() { return muted; },
+        pearl() {
+          playTone(580, 0.12, 'sine', 0.14, 920);
+        },
+        rescue() {
+          playTone(440, 0.12, 'triangle', 0.15, 660);
+          setTimeout(() => playTone(660, 0.18, 'triangle', 0.15, 880), 90);
+        },
+        photo() {
+          playTone(900, 0.06, 'square', 0.08, 1200);
+          setTimeout(() => playTone(600, 0.08, 'sine', 0.1, 400), 60);
+        },
+        bump() {
+          playTone(180, 0.15, 'sine', 0.12, 95);
+        },
+        turbo() {
+          playTone(260, 0.18, 'sawtooth', 0.06, 480);
+        },
+        victory() {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, idx) => {
+            setTimeout(() => playTone(n, 0.22, 'triangle', 0.15), idx * 100);
+          });
+        }
+      };
+    })();
+
+    // ==================== 2. OCEAN CURRICULUM & 300-LEVEL GENERATOR ====================
+    const OCEANS = [
+      {
+        id: 'pacific',
+        name: 'Océano Pacífico',
+        emoji: '🌋',
+        badge: 'Pacífico',
+        range: 'Niveles 1 – 60',
+        bgTop: '#0284c7',
+        bgBottom: '#082f49',
+        accent: '#38bdf8',
+        description: 'El océano más grande y profundo de la Tierra. Hogar de la Fosa de las Marianas, el Anillo de Fuego y la Gran Barrera de Coral.',
+        guideSummary: {
+          area: '165 millones de km² (ocupa casi un tercio del planeta)',
+          maxDepth: 'Fosa de las Marianas (~10,994 metros)',
+          climate: 'Desde aguas tropicales cálidas hasta zonas frías polares',
+          highlights: 'Anillo de Fuego del Pacífico (volcanes submarinos), Islas Galápagos, Polinesia y Gran Barrera de Coral.'
+        },
+        creatures: [
+          { name: 'Ballena Azul', emoji: '🐋' },
+          { name: 'Pez Payaso', emoji: '🐠' },
+          { name: 'Iguana Marina', emoji: '🦎' },
+          { name: 'Pez Bioluminiscente', emoji: '🐡' },
+          { name: 'Pulpo Mimo', emoji: '🐙' },
+          { name: 'Tiburón Ballena', emoji: '🦈' }
+        ],
+        facts: [
+          'El Océano Pacífico es tan grande que todos los continentes del mundo cabrían dentro de él.',
+          'La Fosa de las Marianas en el Pacífico es el punto más profundo del planeta: casi 11 kilómetros hacia abajo.',
+          'La Ballena Azul del Pacífico es el animal más grande que ha existido jamás, ¡más grande que los dinosaurios!',
+          'En el Pacífico está el Anillo de Fuego, una zona con cientos de volcanes submarinos y terremotos.',
+          'Las iguanas marinas de las Islas Galápagos son los únicos lagartos del mundo que nadan y buscan comida en el mar.',
+          'La Gran Barrera de Coral en el Pacífico es la estructura viva más grande de la Tierra y se ve desde el espacio.',
+          'En las profundidades oscuras del Pacífico viven peces bioluminiscentes que fabrican su propia luz.',
+          'El nombre "Pacífico" se lo dio el explorador Fernando de Magallanes porque lo encontró muy tranquilo al cruzarlo.',
+          'El pez payaso vive entre los tentáculos venenosos de las anémonas sin hacerse daño gracias a una capa especial.',
+          'El tiburón ballena es el pez más grande del mundo, pero es súper amigable y solo come plancton pequeñito.',
+          'Cuidar el Pacífico es vital: existen corrientes que acumulan plásticos flotantes, por eso debemos reciclar siempre.',
+          'Las nutrias marinas del Pacífico Norte duermen flotando de espaldas y se toman de las patitas para no separarse.'
+        ],
+        questions: [
+          { q: '¿Cuál es el océano más grande y profundo del mundo?', opts: ['Océano Pacífico', 'Océano Ártico', 'Océano Índico'], ans: 0 },
+          { q: '¿Cómo se llama el lugar más profundo del Océano Pacífico?', opts: ['Fosa de las Marianas', 'Monte Everest', 'Cañón del Colorado'], ans: 0 },
+          { q: '¿Qué animal del Pacífico es el más grande de toda la Tierra?', opts: ['Ballena Azul', 'Pez Payaso', 'Iguana Marina'], ans: 0 },
+          { q: '¿Por qué brillan algunos peces en las profundidades del Pacífico?', opts: ['Por la bioluminiscencia', 'Porque usan linternas', 'Por el reflejo del sol'], ans: 0 },
+          { q: '¿Qué reptil único de las Islas Galápagos nada en el Océano Pacífico?', opts: ['Iguana marina', 'Cocodrilo volador', 'Camaleón polar'], ans: 0 },
+          { q: '¿Qué arrecife gigante del Pacífico puede verse desde el espacio?', opts: ['La Gran Barrera de Coral', 'La Muralla Submarina', 'El Bosque de Hielo'], ans: 0 }
+        ]
+      },
+      {
+        id: 'atlantic',
+        name: 'Océano Atlántico',
+        emoji: '🐢',
+        badge: 'Atlántico',
+        range: 'Niveles 61 – 120',
+        bgTop: '#0369a1',
+        bgBottom: '#172554',
+        accent: '#60a5fa',
+        description: 'El segundo océano más grande. Separa América de Europa y África, y alberga la Corriente del Golfo y el Mar de los Sargazos.',
+        guideSummary: {
+          area: '106 millones de km²',
+          maxDepth: 'Fosa de Puerto Rico (~8,376 metros)',
+          climate: 'Cálido en el Caribe y ecuador, frío en el Atlántico Norte y Sur',
+          highlights: 'Dorsal Mesoatlántica (cordillera submarina), Corriente del Golfo, Mar de los Sargazos y los vientos Cuarenta Rugientes.'
+        },
+        creatures: [
+          { name: 'Tortuga Carey', emoji: '🐢' },
+          { name: 'Ballena Jorobada', emoji: '🐳' },
+          { name: 'Delfín Nariz de Botella', emoji: '🐬' },
+          { name: 'Manatí del Caribe', emoji: '🦭' },
+          { name: 'Tiburón Martillo', emoji: '🦈' },
+          { name: 'Caballito de Mar', emoji: '🐡' }
+        ],
+        facts: [
+          'El Océano Atlántico separa América de Europa y África, y tiene forma parecida a una letra "S".',
+          'Bajo el Atlántico existe una cordillera de montañas gigantes llamada Dorsal Mesoatlántica.',
+          'La Corriente del Golfo es como un enorme río de agua cálida dentro del Atlántico que ayuda a templar el clima de Europa.',
+          'La tortuga carey vive en los arrecifes del Caribe y Atlántico y ayuda a mantener los corales sanos.',
+          'Las ballenas jorobadas del Atlántico son famosas por cantar largas canciones bajo el agua que viajan kilómetros.',
+          'El Mar de los Sargazos es el único mar del mundo que no tiene costas; sus límites son corrientes oceánicas y algas flotantes.',
+          'El punto más profundo del Atlántico es la Fosa de Puerto Rico, cerca del Mar Caribe.',
+          'En el Atlántico Sur soplan vientos muy fuertes llamados "Los Cuarenta Rugientes" que impulsan grandes olas.',
+          'En el Atlántico Norte y en el extremo Sur flotan grandes icebergs que se desprenden de los glaciares.',
+          'El manatí del Caribe es un mamífero marino muy pacífico que solo come plantas acuáticas.',
+          'Los delfines del Atlántico duermen con la mitad del cerebro despierta para poder salir a respirar.',
+          'La palabra "Atlántico" viene de Atlas, un titán de la mitología griega.'
+        ],
+        questions: [
+          { q: '¿Qué continentes separa principalmente el Océano Atlántico?', opts: ['América de Europa y África', 'Asia de Australia', 'Antártida de Japón'], ans: 0 },
+          { q: '¿Cómo se llama el mar del Atlántico que no tiene costas y está lleno de algas?', opts: ['Mar de los Sargazos', 'Mar Rojo', 'Mar de Hielo'], ans: 0 },
+          { q: '¿Qué animal del Atlántico canta canciones complejas bajo el agua?', opts: ['Ballena Jorobada', 'Estrella de Mar', 'Cangrejo Ermitaño'], ans: 0 },
+          { q: '¿Cuál es el punto más profundo del Océano Atlántico?', opts: ['Fosa de Puerto Rico', 'Fosa de Java', 'Polo Norte'], ans: 0 },
+          { q: '¿Qué corriente cálida atraviesa el Atlántico y suaviza el clima de Europa?', opts: ['Corriente del Golfo', 'Corriente Polar', 'Corriente del Desierto'], ans: 0 },
+          { q: '¿Qué tortuga marina ayuda a cuidar los arrecifes de coral en el Atlántico?', opts: ['Tortuga Carey', 'Tortuga del Desierto', 'Tortuga Ártica'], ans: 0 }
+        ]
+      },
+      {
+        id: 'indian',
+        name: 'Océano Índico',
+        emoji: '🏝️',
+        badge: 'Índico',
+        range: 'Niveles 121 – 180',
+        bgTop: '#0d9488',
+        bgBottom: '#042f2e',
+        accent: '#2dd4bf',
+        description: 'El océano más cálido del mundo. Baña las costas de África, Asia y Australia, y es famoso por sus vientos monzones e islas tropicales.',
+        guideSummary: {
+          area: '70 millones de km²',
+          maxDepth: 'Fosa de Java (~7,258 metros)',
+          climate: 'El océano más cálido del planeta, regido por vientos monzones',
+          highlights: 'Islas Maldivas, Madagascar, Sri Lanka, Manglares de Sundarbans y el pez fósil Celacanto.'
+        },
+        creatures: [
+          { name: 'Dugongo', emoji: '🦭' },
+          { name: 'Celacanto', emoji: '🐟' },
+          { name: 'Pez León', emoji: '🐡' },
+          { name: 'Tortuga Verde', emoji: '🐢' },
+          { name: 'Tiburón Cebra', emoji: '🦈' },
+          { name: 'Pulpo de Anillos', emoji: '🐙' }
+        ],
+        facts: [
+          'El Océano Índico es el océano más cálido de todo el planeta porque gran parte está cerca del ecuador.',
+          'Sus vientos llamados "monzones" cambian de dirección dos veces al año y traen lluvias muy importantes para Asia.',
+          'En el Índico viven las Islas Maldivas, un país formado por más de mil islas pequeñitas de coral.',
+          'La Fosa de Java, cerca de Indonesia, es el lugar más profundo del Océano Índico.',
+          'El celacanto es un pez del Océano Índico que se creía extinto hace millones de años ¡y sigue vivo hoy!',
+          'El dugongo del Índico es un primo del manatí que pasta praderas de pasto marino en aguas poco profundas.',
+          'En la costa del Índico crecen los manglares de Sundarbans, árboles increíbles cuyas raíces viven en agua salada.',
+          'Madagascar, la cuarta isla más grande del mundo, está rodeada por las cálidas aguas del Océano Índico.',
+          'El Océano Índico lleva el nombre de la India, el país que se extiende hacia sus aguas.',
+          'Durante siglos, los barcos de vela usaron los vientos monzones del Índico para viajar entre África y Asia.',
+          'Los atolones de coral del Índico tienen aguas color turquesa brillante gracias a la arena blanca del fondo.',
+          'El tiburón cebra nace con rayas como una cebra y cuando crece le salen manchas como un leopardo.'
+        ],
+        questions: [
+          { q: '¿Por qué es especial la temperatura del Océano Índico?', opts: ['Es el océano más cálido del mundo', 'Está completamente congelado', 'Hierve todo el año'], ans: 0 },
+          { q: '¿Cómo se llaman los vientos del Índico que cambian de dirección según la estación?', opts: ['Monzones', 'Tornados polares', 'Brisas lunares'], ans: 0 },
+          { q: '¿Qué pez del Índico se creía extinto desde la época de los dinosaurios?', opts: ['Celacanto', 'Salmón dorado', 'Pez espada'], ans: 0 },
+          { q: '¿Cuál es la fosa más profunda del Océano Índico?', opts: ['Fosa de Java', 'Fosa de las Marianas', 'Fosa Ártica'], ans: 0 },
+          { q: '¿Qué árboles del Índico pueden crecer con sus raíces sumergidas en agua salada?', opts: ['Manglares', 'Pinos nevados', 'Cactus'], ans: 0 },
+          { q: '¿Qué país del Índico está formado por más de mil islas de coral?', opts: ['Islas Maldivas', 'Suiza', 'Bolivia'], ans: 0 }
+        ]
+      },
+      {
+        id: 'arctic',
+        name: 'Océano Ártico',
+        emoji: '❄️',
+        badge: 'Ártico',
+        range: 'Niveles 181 – 240',
+        bgTop: '#0891b2',
+        bgBottom: '#1e1b4b',
+        accent: '#67e8f9',
+        description: 'El océano más pequeño y frío del norte. Cubierto por banquisas de hielo marino, osos polares, narvales y auroras boreales.',
+        guideSummary: {
+          area: '14 millones de km² (el más pequeño)',
+          maxDepth: 'Cuenca de Fram (~5,450 metros)',
+          climate: 'Polar; gran parte cubierta de hielo marino flotante',
+          highlights: 'Polo Norte, Auroras Boreales, Narvales, Belugas y Osos Polares.'
+        },
+        creatures: [
+          { name: 'Narval', emoji: '🦄' },
+          { name: 'Beluga', emoji: '🐳' },
+          { name: 'Oso Polar', emoji: '🐻‍❄️' },
+          { name: 'Foca Arpa', emoji: '🦭' },
+          { name: 'Morsa', emoji: '🦭' },
+          { name: 'Medusa Ártica', emoji: '🪼' }
+        ],
+        facts: [
+          'El Océano Ártico es el más pequeño y el menos profundo de los cinco océanos del mundo.',
+          'El Polo Norte no está sobre tierra firme, sino en medio del hielo flotante del Océano Ártico.',
+          'El narval es una ballena del Ártico que tiene un colmillo largo en espiral, ¡por eso le dicen el unicornio del mar!',
+          'La beluga es una ballena blanca muy amigable que hace tantos sonidos que la llaman el "canario del mar".',
+          'Los osos polares son excelentes nadadores y pasan mucho tiempo sobre el hielo marino del Ártico.',
+          'En las noches de invierno del Ártico, el cielo se ilumina con luces verdes y violetas llamadas auroras boreales.',
+          'El hielo blanco del Ártico funciona como un espejo gigante que refleja la luz del sol y ayuda a mantener fresco el planeta.',
+          'Las morsas usan sus dos largos colmillos para impulsarse fuera del agua y subir a los bloques de hielo.',
+          'Las crías de foca arpa nacen con un pelaje blanco esponjoso para camuflarse sobre la nieve.',
+          'El agua salada del Ártico necesita estar más fría que el agua dulce (casi -1.8 °C) para poder congelarse.',
+          'Bajo el hielo del Ártico viven algas microscópicas que alimentan a millones de peces y crustáceos.',
+          'La medusa melena de león del Ártico puede tener tentáculos más largos que un autobús escolar.'
+        ],
+        questions: [
+          { q: '¿Qué animal del Ártico es conocido como el "unicornio del mar"?', opts: ['Narval', 'Pez Payaso', 'Tortuga Verde'], ans: 0 },
+          { q: '¿Cuál es el océano más pequeño del mundo?', opts: ['Océano Ártico', 'Océano Pacífico', 'Océano Atlántico'], ans: 0 },
+          { q: '¿Qué luces de colores bailan en el cielo nocturno del Océano Ártico?', opts: ['Auroras boreales', 'Arcoíris de arena', 'Fuegos artificiales'], ans: 0 },
+          { q: '¿Por qué le dicen "canario del mar" a la ballena beluga?', opts: ['Por sus cantos y silbidos', 'Porque tiene plumas amarillas', 'Porque vuela sobre el hielo'], ans: 0 },
+          { q: '¿Qué hay debajo del Polo Norte geográfico?', opts: ['El Océano Ártico cubierto de hielo', 'Un desierto cálido', 'Una selva tropical'], ans: 0 },
+          { q: '¿Cómo ayuda el hielo blanco del Ártico a todo el planeta?', opts: ['Refleja el calor del sol', 'Calienta los volcanes', 'Produce arena'], ans: 0 }
+        ]
+      },
+      {
+        id: 'southern',
+        name: 'Océano Antártico',
+        emoji: '🐧',
+        badge: 'Antártico',
+        range: 'Niveles 241 – 300',
+        bgTop: '#1d4ed8',
+        bgBottom: '#0f172a',
+        accent: '#93c5fd',
+        description: 'El océano austral que rodea toda la Antártida. Tierra de pingüinos emperador, krill, orcas y témpanos de hielo gigantes.',
+        guideSummary: {
+          area: '20 millones de km²',
+          maxDepth: 'Fosa de las Sandwich del Sur (~7,236 metros)',
+          climate: 'Gélido, con la corriente marina más poderosa del mundo',
+          highlights: 'Corriente Circumpolar Antártica, Pingüinos Emperador, Krill y témpanos tabulares.'
+        },
+        creatures: [
+          { name: 'Pingüino Emperador', emoji: '🐧' },
+          { name: 'Orca', emoji: '🐋' },
+          { name: 'Krill Antártico', emoji: '🦐' },
+          { name: 'Albatros Errante', emoji: '🕊️' },
+          { name: 'Foca Leopardo', emoji: '🦭' },
+          { name: 'Pez de Hielo', emoji: '🐟' }
+        ],
+        facts: [
+          'El Océano Antártico (también llamado Austral) rodea completamente el continente helado de la Antártida.',
+          'Tiene la Corriente Circumpolar Antártica, la corriente más fuerte del mundo porque ningún continente la frena.',
+          'El pingüino emperador puede sumergirse a más de 500 metros de profundidad aguantando la respiración por 20 minutos.',
+          'El krill antártico son camarones pequeñitos que forman nubes inmensas en el mar y alimentan a ballenas y pingüinos.',
+          'Las orcas del Antártico cazan en familia y trabajan en equipo para mover bloques de hielo.',
+          'En el Océano Antártico vive el pez de hielo, ¡el único vertebrado con sangre transparente en lugar de roja!',
+          'Los témpanos tabulares del Antártico parecen mesas gigantes de hielo plano flotando en el mar.',
+          'El albatros errante vuela sobre el Océano Antártico y tiene las alas más largas de cualquier ave: ¡más de 3 metros!',
+          'En la Antártida no hay países ni ciudades normales, solo bases científicas donde investigadores de todo el mundo estudian el clima.',
+          'Las aguas frías del Antártico absorben muchísimo dióxido de carbono y ayudan a regular el clima de toda la Tierra.',
+          'Los pingüinos no pueden volar en el aire, pero bajo el agua "vuelan" súper rápido usando sus alas como aletas.',
+          'La foca leopardo tiene manchas como un leopardo y es una nadadora muy ágil entre los témpanos.'
+        ],
+        questions: [
+          { q: '¿Qué continente rodea completamente el Océano Antártico?', opts: ['La Antártida', 'África', 'Europa'], ans: 0 },
+          { q: '¿Qué animal pequeñito del Antártico es el alimento favorito de las ballenas y pingüinos?', opts: ['El krill', 'El escarabajo', 'La mariposa'], ans: 0 },
+          { q: '¿Qué ave marina sobrevuela el Océano Antártico con alas de más de 3 metros?', opts: ['Albatros errante', 'Colibrí', 'Gallina'], ans: 0 },
+          { q: '¿Qué tiene de especial la sangre del pez de hielo antártico?', opts: ['Es transparente', 'Es de color morado', 'Brilla como neón'], ans: 0 },
+          { q: '¿Para qué usan sus alas los pingüinos en el Océano Antártico?', opts: ['Para nadar rápido bajo el agua', 'Para volar hasta el Polo Norte', 'Para hacer fuego'], ans: 0 },
+          { q: '¿Por qué es tan fuerte la Corriente Circumpolar Antártica?', opts: ['Porque da la vuelta al mundo sin chocar con continentes', 'Porque tiene motores', 'Porque hace mucho calor'], ans: 0 }
+        ]
+      }
+    ];
+
+    const MODES = [
+      { id: 'rescue', label: 'Rescate Marino', icon: '🛟', verb: 'Rescata' },
+      { id: 'cleanup', label: 'Eco-Limpieza', icon: '♻️', verb: 'Recoge plástico' },
+      { id: 'photo', label: 'Foto Safari', icon: '📸', verb: 'Fotografía' },
+      { id: 'pearls', label: 'Caza de Perlas', icon: '🫧', verb: 'Recolecta perlas' }
+    ];
+
+    const ZONE_PREFIXES = [
+      'Arrecife', 'Bahía', 'Corriente', 'Fosa', 'Laguna',
+      'Cueva', 'Canal', 'Santuario', 'Isla', 'Ruta',
+      'Estrecho', 'Abismo'
+    ];
+
+    // Deterministic pseudo-random helper per level
+    function seededRandom(seed) {
+      let s = (seed * 9301 + 49297) % 233280;
+      return function () {
+        s = (s * 9301 + 49297) % 233280;
+        return s / 233280;
+      };
+    }
+
+    function getLevelConfig(levelNum) {
+      const idx = Math.max(1, Math.min(300, levelNum));
+      const worldIndex = Math.floor((idx - 1) / 60);
+      const localLevel = ((idx - 1) % 60) + 1;
+      const ocean = OCEANS[worldIndex];
+      const isGuardian = (idx % 5 === 0);
+
+      const creature = ocean.creatures[(idx - 1) % ocean.creatures.length];
+      const fact = ocean.facts[(idx - 1) % ocean.facts.length];
+      const question = ocean.questions[(Math.floor((idx - 1) / 5)) % ocean.questions.length];
+
+      // Cycle gameplay modes
+      const modeObj = MODES[(idx - 1) % MODES.length];
+      const prefix = ZONE_PREFIXES[(idx * 7) % ZONE_PREFIXES.length];
+
+      let targetCount = 3 + Math.floor((localLevel - 1) / 15); // 3 to 6 targets
+      if (modeObj.id === 'pearls') targetCount += 2; // 5 to 8 pearls
+      if (isGuardian) targetCount = 3; // Quick warm-up then guardian riddle!
+
+      const title = isGuardian
+        ? `Nivel ${idx}: Guardián de ${prefix} (${creature.name})`
+        : `Nivel ${idx}: ${prefix} de ${creature.name}`;
+
+      let missionText = '';
+      if (modeObj.id === 'rescue') {
+        missionText = `Rescata ${targetCount} ${creature.name}s y llévalos a salvo.`;
+      } else if (modeObj.id === 'cleanup') {
+        missionText = `Limpia ${targetCount} plásticos del océano para proteger el hábitat.`;
+      } else if (modeObj.id === 'photo') {
+        missionText = `Acércate y toma ${targetCount} fotos (Espacio / Botón) a ${creature.name}.`;
+      } else {
+        missionText = `Recolecta ${targetCount} Perlas del Saber en este sector.`;
+      }
+
+      if (isGuardian) {
+        missionText = `Recoge ${targetCount} Perlas Doradas para despertar al Guardián Marino.`;
+      }
+
+      return {
+        levelNum: idx,
+        worldIndex,
+        localLevel,
+        ocean,
+        isGuardian,
+        mode: isGuardian ? 'pearls' : modeObj.id,
+        modeIcon: isGuardian ? '🐙' : modeObj.icon,
+        creature,
+        fact,
+        question,
+        targetCount,
+        obstacleCount: Math.min(8, 2 + Math.floor(localLevel / 10)),
+        jellyCount: Math.min(5, Math.floor(localLevel / 14)),
+        title,
+        missionText
+      };
+    }
+
+    // ==================== 3. SUBMARINE SKINS & PLAYER STATE ====================
+    const SUB_SKINS = [
+      { id: 'classic', name: 'Explorador Dorado', desc: 'El submarino amarillo clásico de todo buen capitán.', cost: 0, body: '#facc15', trim: '#0284c7', emoji: '💛' },
+      { id: 'coral', name: 'Coral Arcoíris', desc: 'Brillante como los arrecifes del Pacífico e Índico.', cost: 25, body: '#fb7185', trim: '#fef08a', emoji: '🌺' },
+      { id: 'shark', name: 'Tiburón Turbo', desc: 'Diseño hidrodinámico gris acero muy veloz.', cost: 50, body: '#94a3b8', trim: '#ef4444', emoji: '🦈' },
+      { id: 'arctic', name: 'Rompehielos Polar', desc: 'Listo para explorar el Ártico y la Antártida.', cost: 80, body: '#e0f2fe', trim: '#38bdf8', emoji: '❄️' },
+      { id: 'biolum', name: 'Neón Bioluminiscente', desc: 'Ilumina las fosas más profundas con energía verde.', cost: 120, body: '#34d399', trim: '#a855f7', emoji: '✨' },
+      { id: 'royal', name: 'Capitán Leyenda', desc: 'Edición dorada y púrpura para maestros del océano.', cost: 200, body: '#c084fc', trim: '#fde047', emoji: '👑' }
+    ];
+
+    const STORAGE_KEY = 'aquaquest_300_save_v1';
+    let state = {
+      pearls: 0,
+      completedLevels: [], // array of level numbers
+      unlockedSkinIds: ['classic'],
+      equippedSkinId: 'classic',
+      freeExplore: false,
+      selectedOceanIdx: 0,
+      currentLevel: 1
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function getHighestUnlockedLevel() {
+      if (state.freeExplore) return 300;
+      if (!state.completedLevels.length) return 1;
+      const maxDone = Math.max(...state.completedLevels);
+      return Math.min(300, maxDone + 1);
+    }
+
+    // ==================== 4. UI NAVIGATION & RENDERING ====================
+    const viewMap = document.getElementById('viewMap');
+    const viewGame = document.getElementById('viewGame');
+    const viewGuide = document.getElementById('viewGuide');
+    const viewShop = document.getElementById('viewShop');
+
+    function showView(viewName) {
+      [viewMap, viewGame, viewGuide, viewShop].forEach(v => v.classList.add('hidden'));
+      [viewMap, viewGame, viewGuide, viewShop].forEach(v => v.classList.remove('flex'));
+
+      if (viewName === 'map') {
+        stopGameLoop();
+        viewMap.classList.remove('hidden');
+        viewMap.classList.add('flex');
+        renderMap();
+      } else if (viewName === 'game') {
+        viewGame.classList.remove('hidden');
+        viewGame.classList.add('flex');
+        resizeCanvas();
+      } else if (viewName === 'guide') {
+        stopGameLoop();
+        viewGuide.classList.remove('hidden');
+        viewGuide.classList.add('flex');
+        renderGuide();
+      } else if (viewName === 'shop') {
+        stopGameLoop();
+        viewShop.classList.remove('hidden');
+        viewShop.classList.add('flex');
+        renderShop();
+      }
+      updateHeaderStats();
+    }
+
+    function updateHeaderStats() {
+      document.getElementById('statPearls').textContent = state.pearls;
+      document.getElementById('statCompleted').textContent = state.completedLevels.length;
+      const nextLvl = getHighestUnlockedLevel();
+      document.getElementById('btnContinueText').textContent = `Jugar Nivel ${nextLvl}`;
+    }
+
+    function renderMap() {
+      const tabsEl = document.getElementById('oceanTabsContainer');
+      tabsEl.innerHTML = '';
+
+      OCEANS.forEach((ocean, i) => {
+        const isSel = state.selectedOceanIdx === i;
+        const doneInWorld = state.completedLevels.filter(n => n > i * 60 && n <= (i + 1) * 60).length;
+        const btn = document.createElement('button');
+        btn.className = `btn-bouncy p-2.5 rounded-2xl border-2 text-left cursor-pointer flex flex-col gap-0.5 ${
+          isSel
+            ? 'bg-cyan-600/90 border-amber-300 shadow-lg'
+            : 'bg-sky-950/70 border-cyan-500/30 hover:bg-sky-900/80'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xl">${ocean.emoji}</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/30 text-cyan-100">${doneInWorld}/60</span>
+          </div>
+          <div class="font-display font-bold text-sm text-white leading-tight mt-1">${ocean.badge}</div>
+          <div class="text-[10px] text-cyan-200/80">${ocean.range}</div>
+        `;
+        btn.addEventListener('click', () => {
+          state.selectedOceanIdx = i;
+          renderMap();
+        });
+        tabsEl.appendChild(btn);
+      });
+
+      const ocean = OCEANS[state.selectedOceanIdx];
+      document.getElementById('oceanHeaderTitle').textContent = `${ocean.emoji} ${ocean.name}`;
+      document.getElementById('oceanHeaderDesc').textContent = ocean.description;
+      const startNum = state.selectedOceanIdx * 60 + 1;
+      const endNum = startNum + 59;
+      const doneCount = state.completedLevels.filter(n => n >= startNum && n <= endNum).length;
+      document.getElementById('oceanProgressCount').textContent = `${doneCount} / 60`;
+
+      const grid = document.getElementById('levelsGrid');
+      grid.innerHTML = '';
+      const maxUnlocked = getHighestUnlockedLevel();
+
+      for (let lvl = startNum; lvl <= endNum; lvl++) {
+        const cfg = getLevelConfig(lvl);
+        const isDone = state.completedLevels.includes(lvl);
+        const isUnlocked = state.freeExplore || lvl <= maxUnlocked;
+
+        const btn = document.createElement('button');
+        btn.className = `btn-bouncy relative p-2 rounded-xl border text-center flex flex-col items-center justify-center gap-0.5 min-h-[62px] ${
+          isDone
+            ? 'bg-emerald-600/30 border-emerald-400/70 text-white cursor-pointer'
+            : isUnlocked
+              ? cfg.isGuardian
+                ? 'bg-amber-500/25 border-amber-300 text-amber-100 cursor-pointer'
+                : 'bg-sky-800/70 border-cyan-400/50 text-white cursor-pointer'
+              : 'bg-slate-900/60 border-slate-700/50 text-slate-500 cursor-not-allowed'
+        }`;
+
+        btn.innerHTML = `
+          <span class="text-sm leading-none">${isUnlocked ? cfg.modeIcon : '🔒'}</span>
+          <span class="font-display font-bold text-xs">${lvl}</span>
+          ${isDone ? '<span class="text-[10px] text-emerald-300 leading-none">⭐</span>' : ''}
+        `;
+        if (isUnlocked) {
+          btn.title = cfg.title;
+          btn.addEventListener('click', () => startLevel(lvl));
+        }
+        grid.appendChild(btn);
+      }
+    }
+
+    function renderGuide() {
+      const container = document.getElementById('guideCardsContainer');
+      container.innerHTML = '';
+
+      OCEANS.forEach(ocean => {
+        const card = document.createElement('div');
+        card.className = 'glass-panel rounded-2xl p-4 flex flex-col gap-2.5';
+        const creaturesHTML = ocean.creatures.map(c =>
+          `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-950/70 border border-cyan-400/25 text-xs">${c.emoji} ${c.name}</span>`
+        ).join('');
+
+        card.innerHTML = `
+          <div class="flex items-center gap-3 border-b border-cyan-500/25 pb-2">
+            <span class="text-3xl">${ocean.emoji}</span>
+            <div>
+              <h3 class="text-lg font-bold text-amber-300">${ocean.name}</h3>
+              <span class="text-xs text-cyan-200/80">${ocean.range}</span>
+            </div>
+          </div>
+          <p class="text-xs sm:text-sm text-cyan-100">${ocean.description}</p>
+          <div class="grid grid-cols-1 gap-1.5 text-xs bg-sky-950/50 p-3 rounded-xl border border-cyan-500/20">
+            <div><strong class="text-cyan-300">Superficie:</strong> ${ocean.guideSummary.area}</div>
+            <div><strong class="text-cyan-300">Punto más profundo:</strong> ${ocean.guideSummary.maxDepth}</div>
+            <div><strong class="text-cyan-300">Clima:</strong> ${ocean.guideSummary.climate}</div>
+            <div><strong class="text-cyan-300">Maravillas:</strong> ${ocean.guideSummary.highlights}</div>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">${creaturesHTML}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderShop() {
+      const grid = document.getElementById('skinsGrid');
+      grid.innerHTML = '';
+
+      SUB_SKINS.forEach(skin => {
+        const owned = state.unlockedSkinIds.includes(skin.id);
+        const equipped = state.equippedSkinId === skin.id;
+        const canBuy = state.pearls >= skin.cost;
+
+        const card = document.createElement('div');
+        card.className = `glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3 border-2 ${
+          equipped ? 'border-emerald-400' : 'border-cyan-400/30'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow-inner border-2" style="background:${skin.body}; border-color:${skin.trim}">
+              ${skin.emoji}
+            </div>
+            <div>
+              <h3 class="font-bold text-base text-white">${skin.name}</h3>
+              <p class="text-xs text-cyan-200/80">${skin.desc}</p>
+            </div>
+          </div>
+        `;
+
+        const btn = document.createElement('button');
+        if (equipped) {
+          btn.className = 'w-full py-2 rounded-xl bg-emerald-500/25 text-emerald-300 border border-emerald-400/50 font-bold text-sm cursor-default';
+          btn.textContent = '✅ Equipado';
+        } else if (owned) {
+          btn.className = 'btn-bouncy w-full py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm cursor-pointer';
+          btn.textContent = 'Equipar Submarino';
+          btn.addEventListener('click', () => {
+            state.equippedSkinId = skin.id;
+            SoundFX.pearl();
+            saveState();
+            renderShop();
+          });
+        } else {
+          btn.className = `btn-bouncy w-full py-2 rounded-xl font-bold text-sm ${
+            canBuy
+              ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer'
+              : 'bg-slate-800 text-slate-400 cursor-not-allowed'
+          }`;
+          btn.textContent = canBuy ? `Desbloquear por 🫧 ${skin.cost}` : `Necesitas 🫧 ${skin.cost}`;
+          if (canBuy) {
+            btn.addEventListener('click', () => {
+              state.pearls -= skin.cost;
+              state.unlockedSkinIds.push(skin.id);
+              state.equippedSkinId = skin.id;
+              SoundFX.victory();
+              saveState();
+              updateHeaderStats();
+              renderShop();
+            });
+          }
+        }
+        card.appendChild(btn);
+        grid.appendChild(card);
+      });
+    }
+
+    // ==================== 5. ARCADE GAME ENGINE (HTML5 CANVAS) ====================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let rafId = null;
+    let cw = 800;
+    let ch = 480;
+
+    // Input state
+    const keys = { up: false, down: false, left: false, right: false, action: false };
+    let actionCooldown = 0;
+
+    // Active game entities
+    let activeCfg = null;
+    let player = { x: 100, y: 240, vx: 0, vy: 0, dir: 1, r: 22, turbo: 0, carrying: null, flash: 0 };
+    let targets = [];
+    let obstacles = [];
+    let jellies = [];
+    let bubbles = [];
+    let particles = [];
+    let safeZone = { x: 70, y: 240, r: 46 };
+    let scoreProgress = 0;
+    let levelFinished = false;
+    let guardianPending = false;
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      cw = Math.max(320, Math.floor(rect.width));
+      ch = Math.max(300, Math.floor(rect.height));
+      canvas.width = cw;
+      canvas.height = ch;
+      if (activeCfg && !levelFinished) {
+        drawFrame();
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('canvasToast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 1400);
+    }
+
+    function spawnParticles(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+        const spd = 1.5 + Math.random() * 3.5;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 1,
+          color,
+          size: 3 + Math.random() * 4
+        });
+      }
+    }
+
+    function startLevel(levelNum) {
+      state.currentLevel = levelNum;
+      activeCfg = getLevelConfig(levelNum);
+      levelFinished = false;
+      guardianPending = false;
+      scoreProgress = 0;
+
+      document.getElementById('guardianModal').classList.add('hidden');
+      document.getElementById('victoryModal').classList.add('hidden');
+
+      showView('game');
+
+      // Update HUD
+      document.getElementById('hudWorldBadge').textContent = `${activeCfg.ocean.emoji} ${activeCfg.ocean.badge}`;
+      document.getElementById('hudLevelTitle').textContent = activeCfg.title;
+      document.getElementById('hudMissionText').textContent = activeCfg.missionText;
+      document.getElementById('hudObjectiveIcon').textContent = activeCfg.modeIcon;
+      updateObjectiveHUD();
+
+      // Build deterministic level layout
+      const rng = seededRandom(levelNum * 137);
+      player = { x: 80, y: ch * 0.5, vx: 0, vy: 0, dir: 1, r: 22, turbo: 0, carrying: null, flash: 0 };
+      safeZone = { x: 75, y: ch * 0.5, r: 44 };
+
+      obstacles = [];
+      for (let i = 0; i < activeCfg.obstacleCount; i++) {
+        const ox = 170 + rng() * (cw - 240);
+        const oy = 65 + rng() * (ch - 130);
+        const or = 24 + rng() * 18;
+        obstacles.push({
+          x: ox,
+          y: oy,
+          r: or,
+          isIce: activeCfg.worldIndex >= 3,
+          wobble: rng() * Math.PI * 2
+        });
+      }
+
+      jellies = [];
+      for (let i = 0; i < activeCfg.jellyCount; i++) {
+        jellies.push({
+          x: 200 + rng() * (cw - 260),
+          y: 70 + rng() * (ch - 140),
+          baseY: 0,
+          phase: rng() * Math.PI * 2,
+          amp: 30 + rng() * 35,
+          speed: 0.02 + rng() * 0.02,
+          r: 18
+        });
+        jellies[i].baseY = jellies[i].y;
+      }
+
+      targets = [];
+      for (let i = 0; i < activeCfg.targetCount; i++) {
+        let tx = 180 + rng() * (cw - 240);
+        let ty = 60 + rng() * (ch - 120);
+        // Nudge away from obstacles
+        for (const ob of obstacles) {
+          const dx = tx - ob.x;
+          const dy = ty - ob.y;
+          if (Math.hypot(dx, dy) < ob.r + 34) {
+            ty = ob.y > ch / 2 ? ob.y - ob.r - 40 : ob.y + ob.r + 40;
+          }
+        }
+        tx = Math.max(150, Math.min(cw - 45, tx));
+        ty = Math.max(50, Math.min(ch - 50, ty));
+
+        targets.push({
+          id: i,
+          x: tx,
+          y: ty,
+          vx: (activeCfg.mode === 'photo' ? (rng() - 0.5) * 1.8 : (rng() - 0.5) * 0.6),
+          vy: (activeCfg.mode === 'photo' ? (rng() - 0.5) * 1.4 : (rng() - 0.5) * 0.4),
+          r: 20,
+          collected: false,
+          phase: rng() * Math.PI * 2
+        });
+      }
+
+      bubbles = [];
+      for (let i = 0; i < 24; i++) {
+        bubbles.push({
+          x: Math.random() * cw,
+          y: Math.random() * ch,
+          r: 2 + Math.random() * 5,
+          spd: 0.4 + Math.random() * 1.1
+        });
+      }
+      particles = [];
+
+      stopGameLoop();
+      rafId = requestAnimationFrame(gameLoop);
+    }
+
+    function stopGameLoop() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
+    function updateObjectiveHUD() {
+      document.getElementById('hudObjectiveProgress').textContent = `${scoreProgress} / ${activeCfg.targetCount}`;
+    }
+
+    function triggerAction() {
+      if (!activeCfg || levelFinished || guardianPending) return;
+      if (actionCooldown > 0) return;
+      actionCooldown = 20;
+
+      if (activeCfg.mode === 'photo') {
+        SoundFX.photo();
+        player.flash = 12;
+        // Check if any unphotographed creature is within camera range (95px)
+        let snapped = false;
+        for (const t of targets) {
+          if (!t.collected && Math.hypot(t.x - player.x, t.y - player.y) < 95) {
+            t.collected = true;
+            scoreProgress++;
+            snapped = true;
+            spawnParticles(t.x, t.y, '#fde047', 16);
+            showToast(`📸 ¡Foto genial de ${activeCfg.creature.name}!`);
+            break;
+          }
+        }
+        if (!snapped) {
+          showToast('📸 ¡Acércate más al animal para fotografiarlo!');
+        }
+        updateObjectiveHUD();
+        checkWinCondition();
+      } else {
+        // Turbo burst!
+        player.turbo = 18;
+        SoundFX.turbo();
+        spawnParticles(player.x - player.dir * 20, player.y, '#38bdf8', 8);
+      }
+    }
+
+    function checkWinCondition() {
+      if (scoreProgress >= activeCfg.targetCount && !levelFinished) {
+        if (activeCfg.isGuardian && !guardianPending) {
+          guardianPending = true;
+          openGuardianChallenge();
+        } else {
+          completeLevel();
+        }
+      }
+    }
+
+    function openGuardianChallenge() {
+      const modal = document.getElementById('guardianModal');
+      document.getElementById('guardianEmoji').textContent = activeCfg.creature.emoji;
+      document.getElementById('guardianQuestion').textContent = activeCfg.question.q;
+      const optsEl = document.getElementById('guardianOptions');
+      const fbEl = document.getElementById('guardianFeedback');
+      fbEl.textContent = '¡Responde correctamente para abrir la compuerta del océano!';
+      optsEl.innerHTML = '';
+
+      // Shuffle options deterministically so answer isn't always first
+      const q = activeCfg.question;
+      const indexed = q.opts.map((text, idx) => ({ text, isCorrect: idx === q.ans }));
+      indexed.sort((a, b) => a.text.localeCompare(b.text));
+
+      indexed.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-bouncy w-full py-2.5 px-4 rounded-xl bg-sky-800 hover:bg-sky-700 border border-cyan-400/40 text-white font-semibold text-sm cursor-pointer text-left';
+        btn.textContent = opt.text;
+        btn.addEventListener('click', () => {
+          if (opt.isCorrect) {
+            SoundFX.victory();
+            modal.classList.add('hidden');
+            guardianPending = false;
+            completeLevel();
+          } else {
+            SoundFX.bump();
+            fbEl.textContent = '¡Casi! Intenta con otra opción, tú puedes campeón.';
+            btn.classList.add('opacity-50');
+          }
+        });
+        optsEl.appendChild(btn);
+      });
+
+      modal.classList.remove('hidden');
+    }
+
+    function completeLevel() {
+      levelFinished = true;
+      SoundFX.victory();
+
+      const firstTime = !state.completedLevels.includes(activeCfg.levelNum);
+      const rewardPearls = firstTime ? (activeCfg.isGuardian ? 20 : 10) : 3;
+
+      if (firstTime) {
+        state.completedLevels.push(activeCfg.levelNum);
+      }
+      state.pearls += rewardPearls;
+      saveState();
+      updateHeaderStats();
+
+      document.getElementById('victoryTitle').textContent = activeCfg.levelNum === 300
+        ? '🎉 ¡COMPLETASTE LOS 300 NIVELES!'
+        : `¡Nivel ${activeCfg.levelNum} Completado!`;
+      document.getElementById('victoryCreatureEmoji').textContent = activeCfg.creature.emoji;
+      document.getElementById('victoryFact').textContent = activeCfg.fact;
+      document.getElementById('victoryPearls').textContent = rewardPearls;
+
+      const nextBtn = document.getElementById('btnVictoryNext');
+      if (activeCfg.levelNum >= 300) {
+        nextBtn.classList.add('hidden');
+      } else {
+        nextBtn.classList.remove('hidden');
+      }
+
+      document.getElementById('victoryModal').classList.remove('hidden');
+    }
+
+    function gameLoop() {
+      if (!activeCfg) return;
+      updatePhysics();
+      drawFrame();
+      if (!levelFinished) {
+        rafId = requestAnimationFrame(gameLoop);
+      }
+    }
+
+    function updatePhysics() {
+      if (guardianPending || levelFinished) return;
+      if (actionCooldown > 0) actionCooldown--;
+      if (player.flash > 0) player.flash--;
+      if (player.turbo > 0) player.turbo--;
+
+      const accel = player.turbo > 0 ? 0.95 : 0.55;
+      if (keys.left) { player.vx -= accel; player.dir = -1; }
+      if (keys.right) { player.vx += accel; player.dir = 1; }
+      if (keys.up) { player.vy -= accel; }
+      if (keys.down) { player.vy += accel; }
+
+      // Water drag
+      player.vx *= 0.88;
+      player.vy *= 0.88;
+
+      player.x += player.vx;
+      player.y += player.vy;
+
+      // Keep inside canvas
+      player.x = Math.max(player.r + 8, Math.min(cw - player.r - 8, player.x));
+      player.y = Math.max(player.r + 12, Math.min(ch - player.r - 12, player.y));
+
+      // Gentle bounce off rocks/icebergs (never punitive!)
+      for (const ob of obstacles) {
+        const dx = player.x - ob.x;
+        const dy = player.y - ob.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = player.r + ob.r;
+        if (dist < minDist && dist > 0) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          player.x = ob.x + nx * (minDist + 2);
+          player.y = ob.y + ny * (minDist + 2);
+          player.vx = nx * 4;
+          player.vy = ny * 4;
+          SoundFX.bump();
+        }
+      }
+
+      // Moving jellyfish gentle push
+      for (const j of jellies) {
+        j.phase += j.speed;
+        j.y = j.baseY + Math.sin(j.phase) * j.amp;
+        const dx = player.x - j.x;
+        const dy = player.y - j.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < player.r + j.r && dist > 0) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          player.vx = nx * 5.5;
+          player.vy = ny * 5.5;
+          SoundFX.bump();
+          spawnParticles(player.x, player.y, '#e879f9', 6);
+        }
+      }
+
+      // Targets interaction
+      for (const t of targets) {
+        if (t.collected) continue;
+        t.phase += 0.04;
+        t.x += t.vx;
+        t.y += t.vy;
+        if (t.x < 130 || t.x > cw - 35) t.vx *= -1;
+        if (t.y < 45 || t.y > ch - 45) t.vy *= -1;
+
+        const dist = Math.hypot(t.x - player.x, t.y - player.y);
+
+        if (activeCfg.mode === 'rescue') {
+          if (player.carrying === null && dist < player.r + t.r + 4) {
+            player.carrying = t;
+            SoundFX.pearl();
+            showToast(`🛟 ¡Lleva a ${activeCfg.creature.name} a la zona segura!`);
+          }
+        } else if (activeCfg.mode === 'cleanup' || activeCfg.mode === 'pearls') {
+          if (dist < player.r + t.r + 4) {
+            t.collected = true;
+            scoreProgress++;
+            SoundFX.pearl();
+            spawnParticles(t.x, t.y, activeCfg.mode === 'cleanup' ? '#4ade80' : '#fde047', 12);
+            updateObjectiveHUD();
+            checkWinCondition();
+          }
+        }
+      }
+
+      // Carrying rescued creature to safeZone
+      if (activeCfg.mode === 'rescue' && player.carrying) {
+        player.carrying.x = player.x - player.dir * 26;
+        player.carrying.y = player.y + 8;
+        if (Math.hypot(player.x - safeZone.x, player.y - safeZone.y) < safeZone.r + 12) {
+          player.carrying.collected = true;
+          player.carrying = null;
+          scoreProgress++;
+          SoundFX.rescue();
+          spawnParticles(safeZone.x, safeZone.y, '#34d399', 16);
+          showToast('🎉 ¡Rescatado a salvo!');
+          updateObjectiveHUD();
+          checkWinCondition();
+        }
+      }
+
+      // Ambient bubbles
+      for (const b of bubbles) {
+        b.y -= b.spd;
+        if (b.y < -10) {
+          b.y = ch + 10;
+          b.x = Math.random() * cw;
+        }
+      }
+
+      // Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.035;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+    }
+
+    function drawFrame() {
+      const oc = activeCfg.ocean;
+      // Ocean Gradient Background
+      const grad = ctx.createLinearGradient(0, 0, 0, ch);
+      grad.addColorStop(0, oc.bgTop);
+      grad.addColorStop(1, oc.bgBottom);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Light rays from surface
+      ctx.save();
+      ctx.globalAlpha = 0.08;
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        const rx = cw * (0.15 + i * 0.25);
+        ctx.moveTo(rx, 0);
+        ctx.lineTo(rx + 60, 0);
+        ctx.lineTo(rx + 150, ch);
+        ctx.lineTo(rx - 40, ch);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Seabed sand / ice floor
+      ctx.fillStyle = activeCfg.worldIndex >= 3 ? 'rgba(224, 242, 254, 0.18)' : 'rgba(253, 230, 138, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(0, ch);
+      for (let x = 0; x <= cw; x += 40) {
+        ctx.lineTo(x, ch - 20 - Math.sin(x * 0.02) * 8);
+      }
+      ctx.lineTo(cw, ch);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ambient bubbles
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1.5;
+      for (const b of bubbles) {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Safe Zone (for rescue mode)
+      if (activeCfg.mode === 'rescue') {
+        ctx.save();
+        ctx.strokeStyle = '#34d399';
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.arc(safeZone.x, safeZone.y, safeZone.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#a7f3d0';
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('ZONA SEGURA', safeZone.x, safeZone.y - safeZone.r - 8);
+        ctx.restore();
+      }
+
+      // Obstacles (Coral Rocks or Icebergs)
+      for (const ob of obstacles) {
+        ctx.save();
+        ctx.fillStyle = ob.isIce ? '#bae6fd' : '#475569';
+        ctx.strokeStyle = ob.isIce ? '#e0f2fe' : '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(ob.x, ob.y, ob.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = `${Math.floor(ob.r * 0.9)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ob.isIce ? '🧊' : '🪨', ob.x, ob.y);
+        ctx.restore();
+      }
+
+      // Moving Jellyfish
+      for (const j of jellies) {
+        ctx.save();
+        ctx.font = '28px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🪼', j.x, j.y);
+        ctx.restore();
+      }
+
+      // Targets
+      for (const t of targets) {
+        if (t.collected) continue;
+        ctx.save();
+        const bob = Math.sin(t.phase) * 4;
+        // Glow ring
+        ctx.fillStyle = activeCfg.mode === 'cleanup'
+          ? 'rgba(248, 113, 113, 0.28)'
+          : 'rgba(253, 224, 71, 0.28)';
+        ctx.beginPath();
+        ctx.arc(t.x, t.y + bob, 22, 0, Math.PI * 2);
+        ctx.fill();
+
+        let icon = activeCfg.creature.emoji;
+        if (activeCfg.mode === 'cleanup') icon = '🥤';
+        if (activeCfg.mode === 'pearls') icon = activeCfg.isGuardian ? '🌟' : '🫧';
+
+        ctx.font = '26px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(icon, t.x, t.y + bob);
+
+        // Camera viewfinder indicator if photo mode and in range
+        if (activeCfg.mode === 'photo' && Math.hypot(t.x - player.x, t.y - player.y) < 95) {
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(t.x - 24, t.y + bob - 24, 48, 48);
+        }
+        ctx.restore();
+      }
+
+      // Draw Player Submarine
+      drawSubmarine();
+
+      // Particles
+      for (const p of particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Camera Flash Overlay
+      if (player.flash > 0) {
+        ctx.save();
+        ctx.globalAlpha = player.flash / 18;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.restore();
+      }
+    }
+
+    function drawSubmarine() {
+      const skin = SUB_SKINS.find(s => s.id === state.equippedSkinId) || SUB_SKINS[0];
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      if (player.dir < 0) ctx.scale(-1, 1);
+
+      // Propeller glow
+      ctx.fillStyle = player.turbo > 0 ? '#fde047' : '#38bdf8';
+      ctx.beginPath();
+      ctx.ellipse(-28, 0, player.turbo > 0 ? 12 : 6, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Periscope / Top Fin
+      ctx.fillStyle = skin.trim;
+      ctx.fillRect(-4, -24, 8, 10);
+      ctx.fillRect(-4, -24, 14, 4);
+
+      // Main Hull
+      ctx.fillStyle = skin.body;
+      ctx.strokeStyle = skin.trim;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 26, 17, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cockpit Window
+      ctx.fillStyle = '#e0f2fe';
+      ctx.strokeStyle = '#0369a1';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(10, -2, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cute explorer face inside window
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(12, -3, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // ==================== 6. EVENT LISTENERS ====================
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+        if (!viewGame.classList.contains('hidden')) e.preventDefault();
+      }
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = true;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = true;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      if (e.key === ' ') triggerAction();
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = false;
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+    });
+
+    function bindHoldButton(id, keyName) {
+      const btn = document.getElementById(id);
+      const start = (e) => { e.preventDefault(); keys[keyName] = true; };
+      const end = (e) => { e.preventDefault(); keys[keyName] = false; };
+      btn.addEventListener('mousedown', start);
+      btn.addEventListener('touchstart', start, { passive: false });
+      window.addEventListener('mouseup', end);
+      window.addEventListener('touchend', end);
+    }
+
+    bindHoldButton('ctrlUp', 'up');
+    bindHoldButton('ctrlDown', 'down');
+    bindHoldButton('ctrlLeft', 'left');
+    bindHoldButton('ctrlRight', 'right');
+    document.getElementById('ctrlAction').addEventListener('click', triggerAction);
+
+    // Navigation buttons
+    document.getElementById('btnNavMap').addEventListener('click', () => showView('map'));
+    document.getElementById('btnNavGuide').addEventListener('click', () => showView('guide'));
+    document.getElementById('btnNavShop').addEventListener('click', () => showView('shop'));
+    document.getElementById('btnBackToMap').addEventListener('click', () => showView('map'));
+    document.getElementById('btnGuideBack').addEventListener('click', () => showView('map'));
+    document.getElementById('btnShopBack').addEventListener('click', () => showView('map'));
+
+    document.getElementById('btnContinuePlay').addEventListener('click', () => {
+      startLevel(getHighestUnlockedLevel());
+    });
+
+    document.getElementById('toggleFreeExplore').addEventListener('change', (e) => {
+      state.freeExplore = e.target.checked;
+      saveState();
+      renderMap();
+    });
+
+    document.getElementById('btnRestartLevel').addEventListener('click', () => {
+      if (activeCfg) startLevel(activeCfg.levelNum);
+    });
+
+    document.getElementById('btnVictoryMap').addEventListener('click', () => showView('map'));
+    document.getElementById('btnVictoryNext').addEventListener('click', () => {
+      if (activeCfg && activeCfg.levelNum < 300) {
+        const nextLvl = activeCfg.levelNum + 1;
+        state.selectedOceanIdx = Math.floor((nextLvl - 1) / 60);
+        startLevel(nextLvl);
+      }
+    });
+
+    document.getElementById('btnSoundToggle').addEventListener('click', () => {
+      const m = SoundFX.toggleMute();
+      document.getElementById('btnSoundToggle').textContent = m ? '🔇' : '🔊';
+    });
+
+    window.addEventListener('resize', () => {
+      if (!viewGame.classList.contains('hidden')) resizeCanvas();
+    });
+
+    window.onload = () => {
+      loadState();
+      document.getElementById('toggleFreeExplore').checked = state.freeExplore;
+      showView('map');
+    };
+  </script>
+</body>
+</html>
